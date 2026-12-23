@@ -22,6 +22,31 @@
 | 迁移与恢复 | 切换前后逐公司核对库存和金额，差异非零暂停切换 | [兼容顺序、核对脚本、回退条件、恢复演练与负责人] |
 | 验收与证据 | AC-01 竞抢后余 2 件且仅一条流水，AC-02 冲销后余 5 件 | [编号、输入、期望与实测、版本、CI 链接、未测项、验收人和日期] |
 
+## ERP 风险与自动验收
+
+在 [unifyx.toml](../unifyx.toml) 的每个 `[[component]]` 中声明 `risks`。按实际读写路径组合风险。无下列风险的组件填写 `risks = []`，仍需产品自动验收。评审时说明空声明或缩减范围的依据。
+
+| 风险 | 适用场景 | 产品自动验收所需的 `checks` |
+| --- | --- | --- |
+| `scoped` | 公司、货主或仓库间的数据隔离，含只读查询 | `isolation` 跨范围访问被拒绝且数据不泄露 |
+| `write` | 改变业务状态 | `success` 成功生效、`authorization` 越权拒绝、`idempotency` 重放不重复生效、`atomicity` 中途失败无残留 |
+| `inventory` | 库存变动 | 包含 `write` 全部检查，增加 `concurrency` 并发后结存正确 |
+| `posting` | 过账与更正 | 包含 `write` 全部检查，增加 `reversal` 冲销可追溯、`reconciliation` 流水与余额相符 |
+
+例如，按公司隔离的库存服务声明 `risks = ["inventory", "scoped"]`。下面是一条并发验收记录，还需为同一组件登记其余检查。
+
+```toml
+[[acceptance]]
+id = "AC-01"
+requirement = "REQ-01"
+scenario = "库存 5 件，两张已审单并发各出库 3 件，仅一单成功，余 2 件且仅一笔流水"
+component = "services/stock"
+case = "stock.test_concurrent_shipments"
+checks = ["concurrency"]
+```
+
+各自动用例的 `checks` 合并后须覆盖所属组件的风险。只登记该用例实际断言的检查项。`case` 对应组件 JUnit 报告中用例的 `classname.name`，无类名时用 `name`。人工验收不填 `checks`。评审时还要核实用例是否调用真实产品入口、读取正确的业务结果。风险声明和合成契约均无法证明产品行为。
+
 ## 实现边界
 
 按业务动作明确数据归属、写入权限和对外契约。例如，销售发起出库，库存负责扣减并记录流水，财务核对记账结果。以下要求适用于不同部署方式，项目自行安排代码分层。

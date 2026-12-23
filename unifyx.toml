@@ -4,6 +4,8 @@ profile = "erp"
 # owner = "@org/team"
 # register = "PROJECT-001"
 
+# 业务项目在独立表中登记当期 [delivery] 和 [[acceptance]]。
+# 见 examples/delivery.toml 和 docs/delivery.md。
 [plugins]
 profiles = ["base", "engineering"]
 # include = ["thermos"]
@@ -13,6 +15,8 @@ profiles = ["base", "engineering"]
 # [[component]]
 # path = "services/orders"
 # depends_on = []
+# report = "build/junit.xml"
+# risks = ["write"]
 # lint = ["docker", "build", "--target", "lint", "."]
 # build = ["docker", "compose", "-f", "../../compose.yaml", "build", "orders"]
-# test = ["docker", "build", "--target", "test", "."]
+# test = ["make", "test"]  # 在容器内测试并将 JUnit XML 导出到组件目录

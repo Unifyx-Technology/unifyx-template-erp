@@ -20,7 +20,7 @@
 
 1. 在 `apps/`、`services/`、`packages/` 或 `infra/` 下建立组件。组件内遵循框架惯例，维护源码、测试、锁文件、`Dockerfile` 和 `.dockerignore`。选择适用的构建工具和运行镜像，限制构建上下文，排除凭据、环境文件、数据库和缓存。
 2. 在根 [compose.yaml](../compose.yaml) 的 `services` 中为组件登记构建目标。保留独立的 `erp-contract`。下例把订单服务的构建上下文指向组件目录。
-3. 在 [unifyx.toml](../unifyx.toml) 启用项目模式并登记同名目标。每条命令在组件目录执行。构建命令显式指定根 Compose 文件，最后一个参数选择服务。示例中的 lint 和 test 使用组件 Dockerfile 的同名阶段，须替换为实际检查。
+3. 在 [unifyx.toml](../unifyx.toml) 启用项目模式并登记同名目标。每条命令在组件目录执行。构建命令显式指定根 Compose 文件，最后一个参数选择服务。示例的 lint 使用 Dockerfile 的同名阶段，test 调用组件自有的容器测试与报告导出命令，接入时替换为实际检查。
 
 ```yaml
 # compose.yaml 中的增量
@@ -39,9 +39,11 @@ register = "Lark 项目台账条目标识"
 [[component]]
 path = "services/orders"
 depends_on = []
+report = "build/junit.xml"
+risks = ["write"]
 lint = ["docker", "build", "--target", "lint", "."]
 build = ["docker", "compose", "-f", "../../compose.yaml", "build", "orders"]
-test = ["docker", "build", "--target", "test", "."]
+test = ["make", "test"]
 ```
 
 Compose 服务可仅用于生成静态文件、共享包或其他构建制品。构建目标与常驻进程分别设计。跨组件输入按需使用 [additional_contexts](https://docs.docker.com/reference/compose-file/build/#additional_contexts)，在注册表同步登记依赖。共享包无需监听端口。
@@ -53,6 +55,10 @@ Compose 服务可仅用于生成静态文件、共享包或其他构建制品。
 - 对照[任务单](../examples/task.toml)复核依赖、镜像来源、写入范围、运行权限与回退方式。真实数据库事务、并发、身份与审批使用隔离产品环境验证。按验收编号记录交付证据并更新 [Agent 入口](../AGENTS.md)。
 
 [结构检查](../tools/layout.py)要求保留公共入口。`docs/` 接受 Markdown、图表、常用图片和 PDF，`examples/` 接受 Markdown、TOML、JSON 和 YAML，`prompts/` 只放 Markdown。规范子模块单独维护。
+
+为每个组件登记测试报告路径，追加一份[本期交付登记](../examples/delivery.toml)。按[验收与交接](delivery.md)替换示例中的组件、用例和确认依据，执行 `make doctor`。
+
+按[风险表](../erp/README.md#erp-风险与自动验收)声明组件的 `risks` 并补齐自动验收项的 `checks`。测试命令须将本次容器运行生成的 JUnit XML 导出到宿主组件目录。避免将缓存镜像构建或根目录合成示例作为产品测试。
 
 ## 组件依赖与变更影响
 

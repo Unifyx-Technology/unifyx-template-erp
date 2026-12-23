@@ -22,6 +22,9 @@ PLUGIN_FILES = (
     "plugins/README.md",
     "tools/catalog.py",
     "tools/source.py",
+    "plugins/unifyx-delivery/intake.md",
+    "plugins/unifyx-delivery/planning.md",
+    "plugins/unifyx-delivery/delivery.md",
 )
 
 
@@ -171,7 +174,7 @@ class RepositoryTest(unittest.TestCase):
         )
         Path("unifyx.toml").write_text('mode="template"\nprofile="base"\n')
 
-    def build(self, missing_pin=None):
+    def build(self, missing_pin=None, step="build"):
         # Simulate only Git's index, including stale entries after a deletion.
         data = "\0".join(self.paths).encode()
         with (
@@ -181,7 +184,7 @@ class RepositoryTest(unittest.TestCase):
                 side_effect=lambda p: "" if str(p) == missing_pin else "a" * 40,
             ),
         ):
-            run("build")
+            run(step)
 
     def add_template_entries(self):
         clients = (
@@ -285,12 +288,58 @@ class RepositoryTest(unittest.TestCase):
             self.build()
         self.assertFalse(marker.exists())
         settings.write_text("[agents]\nmax_concurrent_threads_per_session = 2")
-        self.build()
+        with self.assertRaisesRegex(ValueError, "delivery"):
+            self.build()
+        self.assertFalse(marker.exists())
+        with Path("unifyx.toml").open("a") as stream:
+            stream.write(
+                'report="build/junit.xml"\n'
+                '[delivery]\nversion="1.0.0"\nmilestone="first"\nissue="#1"\n'
+                'prd="PRD 1"\ntdd="TDD 1"\nrequirements=["REQ-1 buy"]\n'
+                '[[acceptance]]\nid="AC-1"\nrequirement="REQ-1"\n'
+                'component="apps/web"\nscenario="buy"\ncase="order.valid"\n'
+            )
+        with patch.dict("os.environ", GITHUB_HEAD_REF="1.0.0"):
+            self.build()
         self.assertEqual(marker.read_text(), "one argument")
         root.rename("apps/alias")
         root.symlink_to("alias")
-        with self.assertRaisesRegex(ValueError, "apps/web"):
+        with (
+            patch.dict("os.environ", GITHUB_HEAD_REF="1.0.0"),
+            self.assertRaisesRegex(ValueError, "apps/web"),
+        ):
             self.build()
+
+    @patch.dict("os.environ", GITHUB_HEAD_REF="1.0.0")
+    def test_first_delivery_rejects_an_unrelated_green_report(self):
+        from tools.scope import load_paths
+
+        samples = Path(__file__).resolve().parents[1] / "examples"
+        root = Path("services/orders")
+        root.mkdir()
+        self.paths.add(str(root / "check.py"))
+        project = Path("unifyx.toml")
+        project.write_text(
+            'mode="project"\nprofile="base"\nowner="team"\nregister="PJ-1"\n'
+            '[[component]]\npath="services/orders"\nlint=["lint"]\nbuild=["build"]\n'
+            'report="build/junit.xml"\n'
+            f'test=["{sys.executable}", "check.py"]\n'
+            + (samples / "delivery.toml").read_text()
+        )
+        load_paths(samples / "task.toml")
+
+        def emit(name):
+            xml = f'<testsuite tests="1"><testcase classname="Order" name="{name}" /></testsuite>'
+            (root / "check.py").write_text(
+                "from pathlib import Path\nPath('build').mkdir(exist_ok=True)\n"
+                f"Path('build/junit.xml').write_text({xml!r})\n"
+            )
+
+        emit("valid")
+        with self.assertRaisesRegex(ValueError, "AC-01"):
+            self.build(step="test")
+        emit("reject_blank")
+        self.build(step="test")
 
     def test_profile_must_supply_nonempty_contracts(self):
         self.add_template_entries()

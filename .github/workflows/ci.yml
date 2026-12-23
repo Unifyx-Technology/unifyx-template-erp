@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  issues: read
 
 jobs:
   quality:
@@ -47,6 +48,7 @@ jobs:
             exit 1
           fi
       - name: Validate PR scope using the base revision
+        id: scope
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -56,7 +58,15 @@ jobs:
           touch "$gate/tools/__init__.py"
           git show "$BASE_SHA:tools/pr_scope.py" > "$gate/tools/pr_scope.py"
           git show "$BASE_SHA:tools/scope.py" > "$gate/tools/scope.py"
-          PYTHONPATH="$gate" python3 -P -B -m tools.pr_scope
+          UNIFYX_SCOPE_OUTPUT="$GITHUB_OUTPUT" PYTHONPATH="$gate" python3 -P -B -m tools.pr_scope
+      - name: Check the referenced project issue
+        if: matrix.check == 'lint' && steps.scope.outputs.issue != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ steps.scope.outputs.issue }}
+        run: |
+          [[ "$ISSUE" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" | jq -e '.pull_request == null and .state == "open"'
       - name: Verify and check out pinned standards and workflows
         run: |
           python3 tools/standards.py verify

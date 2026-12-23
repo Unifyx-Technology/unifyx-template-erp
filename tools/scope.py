@@ -34,13 +34,73 @@ def sensitive(path: str) -> bool:
     return False
 
 
-def load_paths(file: Path) -> list[str]:
+def confirmed(value) -> bool:
+    return (
+        isinstance(value, str)
+        and value.isprintable()
+        and value.strip().lower()
+        not in {
+            "",
+            "-",
+            "?",
+            "tbd",
+            "todo",
+            "pending",
+            "n/a",
+            "未确认",
+            "待确认",
+            "待定",
+            "待填写",
+        }
+    )
+
+
+def match_plan(config: dict, task: dict, *, partial=False) -> None:
+    """Compare the redacted PR snapshot, never execute its checks."""
+    if config.get("mode") != "project":
+        return
+    plan = config.get("delivery")
+    rows = config.get("acceptance")
+    if (
+        not isinstance(plan, dict)
+        or not isinstance(rows, list)
+        or not rows
+        or not all(isinstance(row, dict) for row in rows)
+    ):
+        raise ValueError("请先登记版本与验收条件")
+    for key in ("issue", "prd", "tdd"):
+        if task.get(key) != plan.get(key):
+            raise ValueError(f"任务单 {key} 与本次交付不一致")
+    items = plan.get("requirements")
+    if not isinstance(items, list) or not all(
+        isinstance(x, str) for x in items
+    ):
+        raise ValueError("请先登记版本需求")
+    expected = {
+        f"{row.get('id')} {row.get('scenario')}": row.get("requirement")
+        for row in rows
+    }
+    for key, values in (("requirements", items), ("acceptance", expected)):
+        selected = set(task[key])
+        if (
+            len(selected) != len(task[key])
+            or not selected <= set(values)
+            or (not partial and selected != set(values))
+        ):
+            raise ValueError(f"任务单 {key} 与本次交付不一致")
+    if {expected[x] for x in task["acceptance"]} != {
+        x.split()[0] for x in task["requirements"]
+    }:
+        raise ValueError("请核对任务单 REQ 与 AC 的对应关系")
+
+
+def load_paths(file: Path, *, partial=False) -> list[str]:
     with file.open("rb") as stream:
         task = tomllib.load(stream)
     for key in ("issue", "goal", "prd", "tdd"):
         value = task.get(key)
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError(f"{key} 须为非空文本")
+        if not confirmed(value):
+            raise ValueError(f"{key} 须为明确的非空文本")
     if not re.fullmatch(r"#[1-9]\d*", task["issue"]):
         raise ValueError("issue 须填写 GitHub Issue 编号，如 #318")
     for key in (
@@ -67,6 +127,10 @@ def load_paths(file: Path) -> list[str]:
             or sensitive(path)
         ):
             raise ValueError(f"allowed_paths 第 {index} 项须为非敏感相对路径")
+    config = Path("unifyx.toml")
+    if config.is_file():
+        with config.open("rb") as stream:
+            match_plan(tomllib.load(stream), task, partial=partial)
     return task["allowed_paths"]
 
 
@@ -108,14 +172,31 @@ def changed_paths(base: str) -> set[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--partial", action="store_true", help="本地核对同一版本的子任务"
+    )
     parser.add_argument("--task", required=True, type=Path, help="任务单 TOML")
     parser.add_argument("--base", required=True, help="开始工作前的基线提交")
     args = parser.parse_args()
     try:
         if args.task.resolve().is_relative_to(Path.cwd()):
             raise ValueError("请把任务单放在仓库之外")
-        allowed = load_paths(args.task)
+        allowed = load_paths(args.task, partial=args.partial)
         changed = changed_paths(args.base)
+        if "unifyx.toml" in changed and Path("unifyx.toml").is_file():
+            old = git("ls-tree", args.base, "--", "unifyx.toml")
+            if old:
+                before = tomllib.loads(
+                    git("show", args.base + ":unifyx.toml").decode()
+                )
+                now = tomllib.loads(
+                    Path("unifyx.toml").read_text(encoding="utf-8")
+                )
+                if (
+                    before.get("mode") == "project"
+                    and now.get("mode") != "project"
+                ):
+                    raise ValueError("业务项目不得退回模板模式")
     except (UnicodeError, tomllib.TOMLDecodeError):
         parser.error("任务单须为有效的 UTF-8 TOML")
     except OSError as exc:

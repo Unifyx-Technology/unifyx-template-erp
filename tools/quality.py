@@ -12,8 +12,11 @@ from pathlib import PurePosixPath
 from tools.agent_files import CLAUDE_GUIDE
 from tools.agent_files import CLAUDE_REVIEWER
 from tools.agent_files import check_agent_file
+from tools.delivery import check_plan
+from tools.delivery import run_tests
 from tools.erp_build import ROOT_FILES
 from tools.erp_build import check_builds
+from tools.erp_risks import check_risks
 from tools.layout import GUIDES
 from tools.layout import ROOTS
 from tools.layout import TEMPLATE_ENTRIES
@@ -201,6 +204,11 @@ def run(step: str) -> None:
         for name in TEMPLATE_ENTRIES:
             check_entry(name, paths)
     components = validate(config, paths)
+    check_plan(config)
+    if components and config["profile"] == "erp":
+        check_risks(components, config["acceptance"])
+    if step == "doctor":
+        return
     if step == "lint":
         subprocess.run([sys.executable, "tools/forms.py"], check=True)
         license_path = DOCS / "LICENSE"
@@ -233,7 +241,10 @@ def run(step: str) -> None:
         if root.resolve() != root.absolute() or not root.is_dir():
             raise ValueError(f"Invalid component directory: {root}")
         print(f"{step}: {root}", flush=True)
-        subprocess.run(component[step], cwd=root, check=True, timeout=600)
+        if step == "test":
+            run_tests(component, config["acceptance"])
+        else:
+            subprocess.run(component[step], cwd=root, check=True, timeout=600)
     if not components:
         print(
             f"{step}: {config['profile']} scaffold only; no application registered."
@@ -242,7 +253,7 @@ def run(step: str) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("step", choices=STEPS)
+    parser.add_argument("step", choices=(*STEPS, "doctor"))
     try:
         run(parser.parse_args().step)
     except (

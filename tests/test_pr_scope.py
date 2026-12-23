@@ -51,6 +51,13 @@ class PRScopeTest(unittest.TestCase):
         )
         self.run_scope.assert_called_once()
 
+    def test_success_exports_only_issue_number(self):
+        output = self.event.with_name("step.out")
+        self.run_scope.return_value = subprocess.CompletedProcess([], 0)
+        with patch.dict(os.environ, UNIFYX_SCOPE_OUTPUT=str(output)):
+            self.assertEqual(self.check(BLOCK), 0)
+        self.assertEqual(output.read_text(), "issue=318\n")
+
     def test_invalid_fences_or_sha(self):
         for body in (None, BLOCK + "\n" + BLOCK, BLOCK[:-3], "```txt\nx\n```"):
             self.assertEqual(self.check(body), 2)
