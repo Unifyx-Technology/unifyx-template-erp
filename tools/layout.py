@@ -38,9 +38,13 @@ ENTRIES = (
     "Makefile",
     "unifyx.toml",
     "tools/quality.py",
+    "tools/delivery.py",
+    "tools/project.py",
+    "tools/protection.py",
     "tools/standards.py",
     "tests/test_layout.py",
     "examples/task.toml",
+    "examples/delivery.toml",
     "examples/impact.toml",
     "prompts/README.md",
     "docs/README.md",
@@ -83,6 +87,9 @@ def check_entries(paths: set[str]) -> None:
         "plugins/README.md",
         "tools/catalog.py",
         "tools/source.py",
+        "plugins/unifyx-delivery/intake.md",
+        "plugins/unifyx-delivery/planning.md",
+        "plugins/unifyx-delivery/delivery.md",
     ):
         check_entry(str(PLUGINS / name))
 

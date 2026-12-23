@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 from tools.scope import git
@@ -73,7 +74,15 @@ def main() -> int:
             path.write_text(task, encoding="utf-8")
             script = Path(__file__).resolve().with_name("scope.py")
             cmd = [sys.executable, "-I", str(script), "--task", path]
-            return subprocess.run([*cmd, "--base", base]).returncode
+            result = subprocess.run([*cmd, "--base", base]).returncode
+            output = os.environ.get("UNIFYX_SCOPE_OUTPUT")
+            if result == 0 and output:
+                issue = tomllib.loads(task)["issue"]
+                if not re.fullmatch(r"#[1-9][0-9]*", issue):
+                    raise ValueError
+                with Path(output).open("a", encoding="utf-8") as stream:
+                    print(f"issue={issue[1:]}", file=stream)
+            return result
     except (
         KeyError,
         TypeError,

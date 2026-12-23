@@ -7,6 +7,7 @@ export PYTHONUTF8 := 1
 
 .PHONY: help setup deps check lint build contracts test docs-init docs-latest docs-pinned sync follow-docs scope forms map impact
 .PHONY: modules-init plugins-init plugins-latest plugins-pinned
+.PHONY: status doctor doctor-remote release-check
 .PHONY: plugins plugins-list plugins-plan plugins-check plugins-restore plugins-fetch
 help: ## 离线查看本页。直接运行 make 也只显示帮助
 	@awk -F ':.*## ' 'BEGIN { print "Unifyx 命令速查（仓库根目录）" } \
@@ -21,6 +22,24 @@ setup: modules-init ## 检出规范、目录和上游资料，再准备 .venv，
 deps: ## 创建或更新 .venv，安装依赖时可能联网
 	$(PYTHON) -m venv .venv
 	$(PY) -m pip install --disable-pip-version-check -r tools/requirements-dev.txt
+
+status: ## 离线查看立项入口、版本与验收清单，无需初始化
+	$(PYTHON) -B -m tools.project status
+
+doctor: ## 离线核对本地准备、登记与依赖，不运行产品命令
+	$(PYTHON) -B -m tools.project doctor
+	$(PY) -B -m tools.quality doctor
+	$(MAKE) plugins-check
+
+doctor-remote: ## 使用 GitHub CLI 只读检查默认分支规则，需联网
+	$(PYTHON) -B -m tools.protection
+
+release-check: ## RECORD=仓外记录 复验产品并核对当前提交的交付证据
+	@test -n "$$RECORD" || { echo 'make release-check RECORD=../release.toml'; exit 2; }
+	$(MAKE) doctor
+	$(PYTHON) -B -m tools.project release-check --record "$$RECORD"
+	$(MAKE) check
+	$(PYTHON) -B -m tools.project release-check --record "$$RECORD"
 
 modules-init: ## 仅检出两个一级子模块，可能联网并暂存补建的指针
 	$(PYTHON) tools/standards.py init
@@ -95,7 +114,9 @@ test: ## 运行模板、行业及已登记组件的测试
 
 scope: ## TASK=../task.toml BASE=起点40位SHA  按仓库外任务单核对改动范围
 	@test -n "$$TASK" && test -n "$$BASE" || { echo 'make scope TASK=/path/task.toml BASE=<sha>'; exit 2; }
-	$(PY) tools/scope.py --task "$$TASK" --base "$$BASE"
+	@set -- --task "$$TASK" --base "$$BASE"; \
+	if [ "$$PARTIAL" = 1 ]; then set -- "$$@" --partial; fi; \
+	$(PY) tools/scope.py "$$@"
 
 map: ## 只读输出 Mermaid 组件依赖图，加 EXAMPLE=1 查看示例
 impact: ## BASE=起点40位SHA 或 FILE=相对路径  输出 JSON 影响清单，可加 EXAMPLE=1

@@ -1,0 +1,22 @@
+# 与 task.toml 配套的合成示例。合并到已登记 services/orders 的项目配置中。
+[delivery]
+version = "1.0.0"
+milestone = "首期运单录入"
+issue = "#318"
+prd = "Lark PRD v1.2 https://example.invalid/prd/v1.2"
+tdd = "Lark TDD v1.1 https://example.invalid/tdd/v1.1"
+requirements = ["REQ-12 收货人去除首尾空格后不能为空。"]
+
+[[acceptance]]
+id = "AC-01"
+requirement = "REQ-12"
+scenario = "仅输入空格时提示收货人必填，保留其他字段且不发请求。"
+component = "services/orders"
+case = "Order.reject_blank"
+
+[[acceptance]]
+id = "AC-02"
+requirement = "REQ-12"
+scenario = "输入有效姓名并提交时只发送一次请求。"
+component = "services/orders"
+manual = "在测试终端更正姓名，核对请求次数和载荷。"

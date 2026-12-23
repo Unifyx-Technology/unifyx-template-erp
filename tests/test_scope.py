@@ -105,6 +105,54 @@ class ScopeTest(unittest.TestCase):
         (self.repo / "tracked-extra").touch()
         self.assertIn("tracked-extra", self.check(task))
 
+    def test_project_task_and_return_to_template(self):
+        import tomllib
+
+        plan = tomllib.loads(EXAMPLE)
+        for key in ("prd", "tdd"):
+            self.assertIn(key, self.check(EXAMPLE.replace(plan[key], "待确认")))
+        file = self.repo / "unifyx.toml"
+        file.write_text('mode="project"\n[delivery]\nissue="#318"\n')
+        self.assertIn("验收", self.check())
+        self.git("add", "unifyx.toml")
+        self.git("commit", "-qm", "adopt")
+        self.base = self.git("rev-parse", "HEAD").strip()
+        file.write_text('mode="template"\n')
+        self.assertIn(
+            "模板模式", self.check(EXAMPLE.replace(PATHS, '["unifyx.toml"]'))
+        )
+
+    def test_local_subset_preserves_the_requirement_link(self):
+        from tools.scope import match_plan
+
+        ac = [
+            {
+                "id": "AC-1",
+                "requirement": "REQ-1",
+                "scenario": "订单进入待确认状态",
+            },
+            {"id": "AC-2", "requirement": "REQ-2", "scenario": "用户取消"},
+        ]
+        plan = dict(
+            issue="#8",
+            prd="PRD 1",
+            tdd="TDD 1",
+            requirements=["REQ-1 下单", "REQ-2 取消"],
+        )
+        config = dict(mode="project", delivery=plan, acceptance=ac)
+        task = dict(
+            plan,
+            requirements=plan["requirements"][:1],
+            acceptance=["AC-1 订单进入待确认状态"],
+        )
+        match_plan(config, task, partial=True)
+        with self.assertRaises(ValueError):
+            match_plan(config, task)
+        with self.assertRaises(ValueError):
+            match_plan(
+                config, dict(task, acceptance=["AC-2 用户取消"]), partial=True
+            )
+
     def test_bad_task_and_base(self):
         for paths in ("[]", '["../"]', '["/"]', '["./"]', '["**"]', '[""]'):
             with self.subTest(paths=paths):

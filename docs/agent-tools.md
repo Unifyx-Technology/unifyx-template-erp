@@ -6,7 +6,9 @@
 
 ## Unifyx 研发工作流
 
-[团队目录](../plugins/unifyx-plugins/registry.toml)登记可选资料和限制。[项目配置](../unifyx.toml)在 `[plugins]` 中指定 `base`、`engineering` 组合。默认可查阅 `pstack`、`cursor-team-kit` 与 `agent-compatibility`。团队需要额外的审阅资料时，可在该表加入 `include = ["thermos"]`，随版本 PR 复核。受限条目如 `orchestrate`、`continual-learning` 不能由个人自行放行。
+[团队目录](../plugins/unifyx-plugins/registry.toml)将 `unifyx-delivery` 设为公司必选流程，个人无法关闭。按任务选读[需求确认](../plugins/unifyx-plugins/plugins/unifyx-delivery/intake.md)、[规划实施](../plugins/unifyx-plugins/plugins/unifyx-delivery/planning.md)或[验收交接](../plugins/unifyx-plugins/plugins/unifyx-delivery/delivery.md)。这些文件随一级子模块提供，离线可读。首次对话缺少目录时遵循[需求与迭代](agents.md#需求与迭代)。
+
+[项目配置](../unifyx.toml)在 `[plugins]` 中指定 `base`、`engineering` 组合。默认可查阅 `pstack`、`cursor-team-kit` 与 `agent-compatibility`。团队可用 `include = ["thermos"]` 追加审阅资料，随版本 PR 复核。受限条目如 `orchestrate`、`continual-learning` 不能由个人自行放行。
 
 | 命令 | 用途 |
 | --- | --- |
