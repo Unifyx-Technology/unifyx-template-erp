@@ -75,14 +75,16 @@ def check_entries(paths: set[str]) -> None:
         ):
             raise ValueError(f"Run make setup to initialize {root}")
         check_entry(str(root / ".git"))
-    # Only inspect the pinned distribution. Never install or execute plugins.
-    package = PLUGINS / "plugins/unifyx-dev"
-    for client in ("codex", "claude", "cursor"):
-        manifest = f".{client}-plugin"
-        market = ".agents/plugins" if client == "codex" else manifest
-        check_entry(str(PLUGINS / market / "marketplace.json"))
-        check_entry(str(package / manifest / "plugin.json"))
-    check_entry(str(package / "skills/unifyx-flow/SKILL.md"))
+    # CI can validate the registry without fetching third-party sources.
+    for name in (
+        ".gitmodules",
+        "README.md",
+        "registry.toml",
+        "plugins/README.md",
+        "tools/catalog.py",
+        "tools/source.py",
+    ):
+        check_entry(str(PLUGINS / name))
 
 
 def check_reserved(path: Path, profile: str) -> None:

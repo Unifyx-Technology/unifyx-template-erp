@@ -1,24 +1,28 @@
 PYTHON ?= python3
 PY = .venv/bin/python
 RUFF = .venv/bin/ruff
+CATALOG = $(PYTHON) -B plugins/unifyx-plugins/tools/catalog.py
 export PYTHONDONTWRITEBYTECODE := 1
 export PYTHONUTF8 := 1
 
 .PHONY: help setup deps check lint build contracts test docs-init docs-latest docs-pinned sync follow-docs scope forms map impact
 .PHONY: modules-init plugins-init plugins-latest plugins-pinned
+.PHONY: plugins plugins-list plugins-plan plugins-check plugins-restore plugins-fetch
 help: ## 离线查看本页。直接运行 make 也只显示帮助
 	@awk -F ':.*## ' 'BEGIN { print "Unifyx 命令速查（仓库根目录）" } \
 		/^[a-z][a-z-]*:.*## / { printf "  make %-13s %s\n", $$1, $$2 } \
 		END { print "执行检查前请先审阅组件命令。这些命令可能写入文件或联网。" }' Makefile
 
-setup: modules-init deps ## 初始化规范、插件源码及开发环境，可能联网、写入 .venv 并暂存补建的指针
+setup: modules-init ## 检出规范、目录和上游资料，再准备 .venv，可能联网并暂存补建的指针
+	$(MAKE) plugins-fetch
+	$(MAKE) deps
 	@echo 'Ready. Use make check. Optional: make follow-docs.'
 
 deps: ## 创建或更新 .venv，安装依赖时可能联网
 	$(PYTHON) -m venv .venv
 	$(PY) -m pip install --disable-pip-version-check -r tools/requirements-dev.txt
 
-modules-init: ## 预检并检出两个子模块，可能联网并暂存补建的指针
+modules-init: ## 仅检出两个一级子模块，可能联网并暂存补建的指针
 	$(PYTHON) tools/standards.py init
 
 docs-init: ## 检出锁定的规范版本，可能联网并暂存补建的指针
@@ -30,14 +34,32 @@ docs-latest: ## 联网获取规范主线，能快进时更新子模块工作区
 docs-pinned: ## 将规范工作区恢复到索引锁定的版本，可能联网
 	$(PYTHON) tools/standards.py pinned --module docs
 
-plugins-init: ## 检出锁定的插件源码，可能联网并暂存补建的指针
+plugins-init: ## 检出锁定的插件目录，可能联网并暂存补建的指针
 	$(PYTHON) tools/standards.py init --module plugins
 
-plugins-latest: ## 联网预览插件主线，不安装或启用插件
+plugins-latest: ## 联网预览插件目录主线
 	$(PYTHON) tools/standards.py latest --module plugins
 
-plugins-pinned: ## 将插件工作区恢复到索引锁定的版本，可能联网
+plugins-pinned: ## 将插件目录恢复到索引锁定的版本，可能联网
 	$(PYTHON) tools/standards.py pinned --module plugins
+
+plugins: ## 勾选 Agent 参考资料，写入本地 Git 元数据。非交互模式只显示计划
+	$(CATALOG) select --project .
+
+plugins-list: ## 列出团队审核的插件目录
+	$(CATALOG) list --project .
+
+plugins-plan: ## 查看当前项目实际选用的资料与入口
+	$(CATALOG) plan --project .
+
+plugins-check: ## 离线核对团队配置与来源指针
+	$(CATALOG) check --project .
+
+plugins-restore: ## 重置本地选择，恢复团队配置
+	$(CATALOG) restore --project .
+
+plugins-fetch: ## 按目录锁定的提交检出上游资料，可能联网
+	$(CATALOG) fetch --project .
 
 sync: ## 联网快进当前跟踪分支，再预览规范和插件主线
 	UNIFYX_SYNC=1 git -c submodule.recurse=false pull --ff-only
@@ -56,6 +78,7 @@ lint: ## 核对格式、静态规则、表单与组件登记
 	$(RUFF) format --check --config tools/pyproject.toml tools tests erp/tests
 	$(RUFF) check --config tools/pyproject.toml tools tests erp/tests
 	$(PY) -m tools.quality lint
+	$(MAKE) plugins-check
 
 build: ## 校验 Compose，构建工程契约镜像及已登记的产品镜像，可能联网
 	docker compose -f compose.yaml config --quiet

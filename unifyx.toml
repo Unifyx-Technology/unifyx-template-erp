@@ -4,6 +4,10 @@ profile = "erp"
 # owner = "@org/team"
 # register = "PROJECT-001"
 
+[plugins]
+profiles = ["base", "engineering"]
+# include = ["thermos"]
+
 # 组件路径为 apps、services、packages 或 infra 下的一级目录。
 # 命令在组件目录执行。示例服务 orders 使用本组件的 Dockerfile 与 .dockerignore。
 # [[component]]

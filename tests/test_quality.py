@@ -25,8 +25,8 @@ class QualityTest(unittest.TestCase):
         for path in (
             "plugins",
             "plugins/README.md",
-            "plugins/unifyx-plugins/SKILL.md",
-            "plugins/unifyx-plugins/.agents/plugins/marketplace.json",
+            "plugins/unifyx-plugins/registry.toml",
+            "plugins/unifyx-plugins/sources/cursor-plugins",
             "plugins/other",
         ):
             with self.subTest(path=path), self.assertRaises(ValueError):
