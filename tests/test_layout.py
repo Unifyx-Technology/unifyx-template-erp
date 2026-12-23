@@ -1,9 +1,11 @@
 """Verify the same repository boundaries before and after project adoption."""
 
+import io
 import sys
 import tempfile
 import unittest
 from contextlib import chdir
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -335,11 +337,15 @@ class RepositoryTest(unittest.TestCase):
                 f"Path('build/junit.xml').write_text({xml!r})\n"
             )
 
+        output = self.enterContext(redirect_stdout(io.StringIO()))
         emit("valid")
         with self.assertRaisesRegex(ValueError, "AC-01"):
             self.build(step="test")
+        self.assertNotIn("PASS AC-", output.getvalue())
         emit("reject_blank")
         self.build(step="test")
+        self.assertIn("PASS AC-01", output.getvalue())
+        self.assertIn("MANUAL AC-02", output.getvalue())
 
     def test_profile_must_supply_nonempty_contracts(self):
         self.add_template_entries()

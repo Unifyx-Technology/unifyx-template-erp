@@ -1,11 +1,13 @@
 """Trace a spoken request to an actual component report."""
 
 import copy
+import io
 import os
 import sys
 import tempfile
 import unittest
 from contextlib import chdir
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -195,7 +197,10 @@ class DeliveryTest(unittest.TestCase):
             )
             delivery.run_tests(part, self.plan["acceptance"])
 
+        output = self.enterContext(redirect_stdout(io.StringIO()))
         check(GOOD + BLANK)
+        self.assertIn("PASS AC-2", output.getvalue())
+        self.assertIn("MANUAL AC-3", output.getvalue())
         for cases in (
             None,
             "",
