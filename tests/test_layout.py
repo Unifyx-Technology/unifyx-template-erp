@@ -24,9 +24,9 @@ PLUGIN_FILES = (
     "plugins/README.md",
     "tools/catalog.py",
     "tools/source.py",
-    "plugins/unifyx-delivery/intake.md",
-    "plugins/unifyx-delivery/planning.md",
-    "plugins/unifyx-delivery/delivery.md",
+    "plugins/unifyx_plugins/unifyx-delivery/intake.md",
+    "plugins/unifyx_plugins/unifyx-delivery/planning.md",
+    "plugins/unifyx_plugins/unifyx-delivery/delivery.md",
 )
 
 

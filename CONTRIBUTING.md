@@ -79,7 +79,7 @@ git status --short
 | 预览上游主线 | `python3 tools/standards.py latest` | `make docs-latest` | `make plugins-latest` |
 | 恢复索引版本 | `python3 tools/standards.py pinned` | `make docs-pinned` | `make plugins-pinned` |
 
-更新或恢复插件目录后，审阅来源与提交，再用 `make plugins-fetch` 获取其中锁定的二级子模块 `sources/cursor-plugins`。用 `make plugins-plan` 查看实际入口。上游版本由插件库统一维护，项目只提交一级指针。
+更新或恢复插件目录后，审阅来源与提交，再用 `make plugins-fetch` 获取其中锁定的二级子模块 `plugins/cursor_plugins`。用 `make plugins-plan` 查看实际入口。上游版本由插件库统一维护，项目只提交一级指针。
 
 `make sync` 先快进当前跟踪分支，再预览两个上游。预览不暂存或提交。审阅 `.githooks/` 后可用 `make follow-docs` 启用本库的 `git sync`、合并后刷新和提交、推送前检查。普通 `git pull` 未发生合并或快进时不会触发钩子。保留已有配置，停用时只撤销本工具新增的 `core.hooksPath` 和 `alias.sync`。
 

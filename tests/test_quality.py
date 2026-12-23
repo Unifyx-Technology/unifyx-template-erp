@@ -26,7 +26,7 @@ class QualityTest(unittest.TestCase):
             "plugins",
             "plugins/README.md",
             "plugins/unifyx-plugins/registry.toml",
-            "plugins/unifyx-plugins/sources/cursor-plugins",
+            "plugins/unifyx-plugins/plugins/cursor_plugins",
             "plugins/other",
         ):
             with self.subTest(path=path), self.assertRaises(ValueError):
