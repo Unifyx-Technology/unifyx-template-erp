@@ -33,7 +33,11 @@ git status --short
 
 ## 初始化与迁移
 
-业务项目使用公司组织私有库。GitHub 模板生成独立快照，分支保护和审批规则需在新仓库配置。首次在版本分支运行 `make setup` 准备开发环境并检出两个子模块。若快照缺失子模块指针，工具按 `.gitmodules` 中各自的 `bootstrap` 恢复并暂存。用 `git diff --cached --submodule=log` 核对后提交。
+业务项目使用公司组织私有库。GitHub 模板生成独立快照，分支保护和审批规则需在新仓库配置。首次在版本分支运行 `make setup`，依次检出规范与插件目录、目录锁定的上游资料，再准备开发环境。若快照缺失一级子模块指针，工具按 `.gitmodules` 中各自的 `bootstrap` 恢复并暂存。用 `git diff --cached --submodule=log` 核对后提交。
+
+### 接入 Agent 资料目录
+
+版本分支同步 `Makefile`、结构检查器、测试、项目指令和插件目录指针。保留 [unifyx.toml](unifyx.toml) 的 `[plugins]` 表与 `base`、`engineering` 组合，项目扩展在同一表的 `include` 中登记。运行 `make plugins-check` 离线核对团队配置，按[选用指南](docs/agent-tools.md#unifyx-研发工作流)检查实际入口。回退时一并恢复模板配置、工具和指针。
 
 ### 从 2.x 升级到 3.x
 
@@ -61,13 +65,15 @@ git status --short
 
 ## 规范更新
 
-规范和研发插件分别锁定到已验证的提交。操作前保护本地改动。工具会预检所选子模块，遇到来源异常、未保存的变更或额外文件时停止。
+规范与插件目录分别锁定到已验证的提交。下表只操作一级子模块。操作前保护本地改动。工具会预检所选子模块，遇到来源异常、未保存的变更或额外文件时停止。
 
 | 操作 | 两个子模块 | 仅规范 | 仅插件 |
 | --- | --- | --- | --- |
 | 初始化 | `make modules-init` | `make docs-init` | `make plugins-init` |
 | 预览上游主线 | `python3 tools/standards.py latest` | `make docs-latest` | `make plugins-latest` |
 | 恢复索引版本 | `python3 tools/standards.py pinned` | `make docs-pinned` | `make plugins-pinned` |
+
+更新或恢复插件目录后，审阅来源与提交，再用 `make plugins-fetch` 获取其中锁定的二级子模块 `sources/cursor-plugins`。用 `make plugins-plan` 查看实际入口。上游版本由插件库统一维护，项目只提交一级指针。
 
 `make sync` 先快进当前跟踪分支，再预览两个上游。预览不暂存或提交。审阅 `.githooks/` 后可用 `make follow-docs` 启用本库的 `git sync`、合并后刷新和提交、推送前检查。普通 `git pull` 未发生合并或快进时不会触发钩子。保留已有配置，停用时只撤销本工具新增的 `core.hooksPath` 和 `alias.sync`。
 
@@ -85,7 +91,7 @@ git diff --cached --submodule=log
 
 ## 继承和升级
 
-按[四库职责与更新](docs/unifyx-docs/工程规范/仓库结构.md#继承与更新)分别核对规范、模板和插件版本。共享工作流在插件库修改，项目仅维护[调用入口与手工步骤](docs/agent-tools.md#unifyx-研发工作流)。升级客户端插件不改变仓库指针，升级模板也不修改个人配置。
+按[四库职责与更新](docs/unifyx-docs/工程规范/仓库结构.md#继承与更新)分别核对规范、模板和插件版本。插件库管理来源、目录和自研内容。模板维护[项目选用规则](docs/agent-tools.md#unifyx-研发工作流)与检查入口。个人选择不随仓库提交。
 
 `unifyx-template-erp` 保留 `unifyx-template` 的 Git 祖先。在干净的 ERP 版本分支上核对通用模板的增量。如果新增提交的版本与目标分支一致，可用 `git merge --no-ff --no-commit FETCH_HEAD` 检查差异。跨版本移植时按目标版本重新提交所需变更。保留 ERP 配置，重建表单并运行全套检查。无共同祖先时停止。不要强行合并无关历史。
 

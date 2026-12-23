@@ -27,7 +27,7 @@ docker compose -f compose.yaml up --no-deps --exit-code-from erp-contract erp-co
 | [infra/](infra/README.md) | 部署定义、环境编排与运维配置 |
 | [erp/](erp/README.md) | [行业约束](erp/AGENTS.md)与可执行的[出库契约](erp/tests/test_shipment.py) |
 | [docs/](docs/README.md) | [需求](docs/spec.md)、[架构](docs/architecture.md)、[交付](docs/delivery.md)与只读的[公司规范](docs/unifyx-docs) |
-| [plugins/unifyx-plugins/](plugins/unifyx-plugins) | 跨客户端的只读研发工作流，检出源码不会启用插件 |
+| [plugins/unifyx-plugins/](plugins/unifyx-plugins) | Agent 参考资料目录，按项目与个人选择读取锁定的上游原文 |
 | [AGENTS.md](AGENTS.md) | [客户端入口](docs/agents.md)、[研发工作流](docs/agent-tools.md#unifyx-研发工作流)、[技能与权限](docs/agent-tools.md)、[任务单](examples/task.toml)与[提示示例](prompts/README.md) |
 | [.agents/skills/](.agents/skills/) · [.codex/](.codex/) | [共享技能](.agents/skills/unifyx-brief/SKILL.md)、[Codex 审阅](docs/agents.md#codex-审阅)与手动检查 |
 | [tools/](tools/) · [tests/](tests/) | 工程工具及其回归测试 |
@@ -41,7 +41,9 @@ docker compose -f compose.yaml up --no-deps --exit-code-from erp-contract erp-co
 | `make help` 或 `make` | 离线查看全部命令及影响 |
 | `make contracts` | 构建并运行隔离的出库契约，仅需 Make 和 Docker Compose |
 | `make build` | 检查组件登记和 Compose 配置，构建契约与产品镜像 |
-| `make setup` | 初始化规范、插件源码和开发环境。可能联网并暂存补建的子模块指针 |
+| `make setup` | 检出规范、插件目录和上游资料，准备开发环境。可能联网并暂存补建的指针 |
+| `make plugins-plan` | 查看本项目当前选择、资料入口和检出状态 |
+| `make plugins` | [勾选参考资料](docs/agent-tools.md#unifyx-研发工作流)。偏好只保存在本地，不安装客户端插件 |
 | `make map EXAMPLE=1` | 查看[订单示例](docs/architecture.md#组件依赖与变更影响)的依赖图 |
 | `make impact EXAMPLE=1 FILE=packages/contracts/order.json` | 查询契约调用方。去掉 `EXAMPLE=1` 查询当前项目 |
 | `make scope TASK=../task.toml BASE=起点SHA` | 按任务单和起点完整提交号检查变更范围 |

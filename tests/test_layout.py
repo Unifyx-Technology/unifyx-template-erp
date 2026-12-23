@@ -16,13 +16,12 @@ from tools.quality import validate
 BASE = {"mode": "template", "profile": "base"}
 PLUGIN_ROOT = "plugins/unifyx-plugins"
 PLUGIN_FILES = (
-    ".agents/plugins/marketplace.json",
-    ".claude-plugin/marketplace.json",
-    ".cursor-plugin/marketplace.json",
-    "plugins/unifyx-dev/.codex-plugin/plugin.json",
-    "plugins/unifyx-dev/.claude-plugin/plugin.json",
-    "plugins/unifyx-dev/.cursor-plugin/plugin.json",
-    "plugins/unifyx-dev/skills/unifyx-flow/SKILL.md",
+    ".gitmodules",
+    "README.md",
+    "registry.toml",
+    "plugins/README.md",
+    "tools/catalog.py",
+    "tools/source.py",
 )
 
 
@@ -235,8 +234,10 @@ class RepositoryTest(unittest.TestCase):
                 self.build()
             moved.rename(gitfile)
 
-    def test_shared_workflow_requires_the_three_clients_and_one_skill(self):
+    def test_registry_requires_local_entries_but_not_upstream_checkout(self):
         self.add_template_entries()
+        with patch("tools.layout.index_pin", return_value="a" * 40):
+            check_entries(self.paths)
         for name in PLUGIN_FILES:
             path = Path(PLUGIN_ROOT, name)
             moved = path.rename(path.with_suffix(".original"))
@@ -246,6 +247,11 @@ class RepositoryTest(unittest.TestCase):
             ):
                 self.build()
             moved.rename(path)
+        script = Path(PLUGIN_ROOT, "tools/catalog.py")
+        target = script.rename(script.with_suffix(".original"))
+        script.symlink_to(target.name)
+        with self.assertRaisesRegex(ValueError, str(script)):
+            self.build()
         Path(PLUGIN_ROOT).rename("other-plugins")
         Path(PLUGIN_ROOT).symlink_to("../other-plugins")
         with self.assertRaisesRegex(ValueError, PLUGIN_ROOT):

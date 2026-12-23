@@ -76,6 +76,42 @@ class EntrypointTest(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 validate(TEMPLATE, {path})
 
+    def test_plugin_commands_keep_fetch_out_of_offline_checks(self):
+        def commands(*goals):
+            return subprocess.check_output(
+                ["make", "-n", *goals], cwd=root, text=True, timeout=10
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Makefile").write_text(MAKEFILE, encoding="utf-8")
+            setup = commands("setup")
+            fetch = "tools/catalog.py fetch --project ."
+            self.assertIn(fetch, setup)
+            self.assertLess(
+                setup.index("standards.py init"), setup.index(fetch)
+            )
+            self.assertLess(setup.index(fetch), setup.index("-m venv"))
+            lint = commands("lint")
+            self.assertIn("tools/catalog.py check --project .", lint)
+            self.assertNotIn(fetch, lint + commands("modules-init"))
+            for action in (
+                "list",
+                "plan",
+                "check",
+                "restore",
+                "select",
+                "fetch",
+            ):
+                name = "plugins" if action == "select" else f"plugins-{action}"
+                with self.subTest(target=name):
+                    plan = commands(name)
+                    self.assertIn(
+                        f"tools/catalog.py {action} --project .", plan
+                    )
+                    if action != "fetch":
+                        self.assertNotIn(fetch, plan)
+
     def test_prompt_markdown_cannot_be_an_executable_or_symlink(self):
         with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
             Path("prompts").mkdir()

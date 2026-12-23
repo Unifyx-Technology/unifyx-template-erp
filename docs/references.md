@@ -8,7 +8,7 @@
 | --- | --- |
 | 工程模板 | [来源仓库、采用的标签或提交、接入日期] |
 | 公司规范 | [运行 `git submodule status docs/unifyx-docs` 核对固定版本] |
-| 研发插件 | [运行 `git submodule status plugins/unifyx-plugins` 核对固定版本。按需记录已验证的客户端，个人配置留在本机] |
+| Agent 资料 | [用 `git submodule status --recursive plugins/unifyx-plugins` 复核目录及上游提交，登记团队采用的组合。个人选择留在本机] |
 | 关键依赖 | [依据、版本、适用条件、替换成本] |
 
 ## 决策记录
